@@ -1,0 +1,5 @@
+Model,Test Accuracy,Test AUC
+Logistic Regression,0.8922,0.933
+Random Forest,0.9838,0.9988
+Gradient Boosting,0.9838,0.9984
+XGBoost,0.9914,0.9995
