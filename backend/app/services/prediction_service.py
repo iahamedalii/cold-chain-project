@@ -76,3 +76,19 @@ def get_predictions(shipment_id):
         .order_by(Prediction.prediction_timestamp.desc())
         .all()
     )
+
+
+def get_prediction_history(shipment_id):
+    predictions = (
+        Prediction.query.filter_by(shipment_id=shipment_id)
+        .order_by(Prediction.prediction_timestamp.asc())
+        .all()
+    )
+    return [
+        {
+            "timestamp": p.prediction_timestamp.isoformat() if p.prediction_timestamp else None,
+            "spoilage_risk": p.spoilage_risk,
+            "uncertainty": p.uncertainty,
+        }
+        for p in predictions
+    ]

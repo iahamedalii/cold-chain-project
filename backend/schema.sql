@@ -21,7 +21,9 @@ CREATE TABLE sensor_readings (
     temperature_c FLOAT,
     humidity_pct FLOAT,
     light_lux FLOAT,
-    co2_ppm FLOAT
+    co2_ppm FLOAT,
+    latitude FLOAT,
+    longitude FLOAT
 );
 
 CREATE TABLE predictions (

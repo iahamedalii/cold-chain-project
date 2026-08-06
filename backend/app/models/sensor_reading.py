@@ -12,6 +12,11 @@ class SensorReading(db.Model):
     humidity_pct = db.Column(db.Float)
     light_lux = db.Column(db.Float)
     co2_ppm = db.Column(db.Float)
+    # Added in the frontend-integration addendum: GPS position at the time
+    # of this reading. Nullable so existing rows (and any sensor that
+    # doesn't report GPS) stay valid.
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
 
     def to_dict(self):
         return {
@@ -23,4 +28,6 @@ class SensorReading(db.Model):
             "humidity_pct": self.humidity_pct,
             "light_lux": self.light_lux,
             "co2_ppm": self.co2_ppm,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
         }

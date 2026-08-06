@@ -22,3 +22,8 @@ def post_predict():
 def get_predictions(shipment_id):
     predictions = prediction_service.get_predictions(shipment_id)
     return success([p.to_dict() for p in predictions], 200)
+
+@prediction_bp.route("/predictions/<int:shipment_id>/history", methods=["GET"])
+def get_prediction_history(shipment_id):
+    history = prediction_service.get_prediction_history(shipment_id)
+    return success(history, 200)

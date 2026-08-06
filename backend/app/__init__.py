@@ -3,6 +3,7 @@ from app.config.config import Config
 from app.extensions import db, migrate
 
 
+
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -21,12 +22,14 @@ def create_app(config_class=Config):
     from app.routes.alert_routes import alert_bp
     from app.routes.decision_routes import decision_bp
     from app.routes.routing_routes import routing_bp
+    from app.routes.shipment_routes import shipment_bp
 
     app.register_blueprint(sensor_bp, url_prefix="/api")
     app.register_blueprint(prediction_bp, url_prefix="/api")
     app.register_blueprint(alert_bp, url_prefix="/api")
     app.register_blueprint(decision_bp, url_prefix="/api")
     app.register_blueprint(routing_bp, url_prefix="/api")
+    app.register_blueprint(shipment_bp, url_prefix="/api")
 
     @app.route("/api/health")
     def health_check():
