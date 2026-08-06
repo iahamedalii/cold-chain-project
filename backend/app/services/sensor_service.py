@@ -10,7 +10,8 @@ def get_or_create_shipment(shipment_id, cargo_type="unknown"):
     scripts/seed_db.py in this repo). To keep sensor ingestion resilient
     during development/demo, an unrecognized shipment_id gets a minimal
     placeholder row instead of a hard 404, so the simulator never breaks
-    on an unseeded shipment.
+    on an unseeded shipment. Swap this for a strict 404 once shipment
+    creation is owned by a real endpoint elsewhere in the system.
     """
     shipment = Shipment.query.get(shipment_id)
     if shipment is None:
@@ -32,6 +33,8 @@ def create_reading(payload):
         humidity_pct=payload.get("humidity_pct"),
         light_lux=payload.get("light_lux"),
         co2_ppm=payload.get("co2_ppm"),
+        latitude=payload.get("latitude"),
+        longitude=payload.get("longitude"),
     )
     db.session.add(reading)
     db.session.commit()
