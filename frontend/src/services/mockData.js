@@ -67,3 +67,23 @@ export const mockNodeCoordinates = {
   Node_4: { lat: 13.0827, lng: 80.2707 },
   Node_9: { lat: 17.3850, lng: 78.4867 }
 };
+
+export const mockPredictionHistory = {
+  1023: [
+    { timestamp: "2026-08-06T06:00:00Z", spoilage_risk: 0.10, uncertainty: 0.05 },
+    { timestamp: "2026-08-06T07:00:00Z", spoilage_risk: 0.13, uncertainty: 0.05 },
+    { timestamp: "2026-08-06T08:00:00Z", spoilage_risk: 0.15, uncertainty: 0.04 },
+    { timestamp: "2026-08-06T09:00:00Z", spoilage_risk: 0.18, uncertainty: 0.04 }
+  ],
+  1024: [
+    { timestamp: "2026-08-06T06:00:00Z", spoilage_risk: 0.30, uncertainty: 0.08 },
+    { timestamp: "2026-08-06T07:00:00Z", spoilage_risk: 0.52, uncertainty: 0.06 },
+    { timestamp: "2026-08-06T08:00:00Z", spoilage_risk: 0.71, uncertainty: 0.04 },
+    { timestamp: "2026-08-06T09:00:00Z", spoilage_risk: 0.85, uncertainty: 0.03 }
+  ],
+  1025: [
+    { timestamp: "2026-08-06T05:00:00Z", spoilage_risk: 0.04, uncertainty: 0.02 },
+    { timestamp: "2026-08-06T06:30:00Z", spoilage_risk: 0.05, uncertainty: 0.02 },
+    { timestamp: "2026-08-06T08:00:00Z", spoilage_risk: 0.05, uncertainty: 0.02 }
+  ]
+};
