@@ -1,0 +1,6 @@
+.alert-card { background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.5rem; padding: 1rem; }
+.alert-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.alert-shipment-id { font-weight: 600; color: #7f1d1d; }
+.alert-action-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; background: #dc2626; color: white; }
+.alert-context { font-size: 0.85rem; color: #7f1d1d; margin-bottom: 0.4rem; }
+.alert-timestamp { font-size: 0.75rem; color: #b91c1c; }
