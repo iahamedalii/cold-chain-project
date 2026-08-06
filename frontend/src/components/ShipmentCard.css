@@ -1,0 +1,11 @@
+.shipment-card { background: white; border-radius: 0.5rem; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.shipment-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.shipment-id { font-weight: 600; color: #475569; }
+.status-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+.status-transit { background: #dbeafe; color: #1d4ed8; }
+.status-risk { background: #fee2e2; color: #dc2626; }
+.status-delivered { background: #dcfce7; color: #16a34a; }
+.shipment-card-body { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; }
+.metric { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.metric-label { color: #64748b; }
+.shipment-card-footer { font-size: 0.75rem; color: #94a3b8; }
