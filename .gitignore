@@ -1,7 +1,7 @@
-venv/
-   __pycache__/
-   *.pyc
-   .env
-   node_modules/
-   *.egg-info/
-   .vscode/
+﻿venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+*.egg-info/
+.vscode/
