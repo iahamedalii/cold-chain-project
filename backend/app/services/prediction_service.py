@@ -1,36 +1,67 @@
 import json
 from app.extensions import db
 from app.models import Prediction, Alert, Route, SensorReading, Shipment
-from app.services.ml_mock_service import mock_predict_spoilage
-from app.services.decision_mock_service import mock_decide
-from app.services.routing_mock_service import mock_compute_route
+from app.ml.inference import predict_shipment, SEQ_LEN
+from app.routing.shipment_pipeline import process_shipment
+from app.routing.thresholds import InMemoryThresholdProvider
+from app.routing.alert_repository import AlertRepository
+from app.routing.route_repository import RouteRepository
+
+_threshold_provider = InMemoryThresholdProvider()
+
+# Default source node for routing until shipments carry a real graph
+# location. See graph_network.py -- TRUCK_LOCATION nodes are the only
+# valid "in transit" starting points in the simulated network.
+# KNOWN LIMITATION: hardcoded pending a real location -> graph-node mapping.
+DEFAULT_CURRENT_LOCATION = "Truck_1"
+
+
+class DBAlertRepository(AlertRepository):
+    def create_alert(self, shipment_id, risk_level, uncertainty_level, action, decision_timestamp):
+        alert = Alert(
+            shipment_id=shipment_id,
+            alert_type="SPOILAGE_RISK",
+            risk_level=risk_level,
+            uncertainty_level=uncertainty_level,
+            action_taken=action,
+        )
+        db.session.add(alert)
+        db.session.commit()
+        return alert.alert_id
+
+
+class DBRouteRepository(RouteRepository):
+    def create_route(self, shipment_id, original_destination, recommended_destination,
+                      path, distance_km, estimated_arrival_minutes, risk_reduction_pct):
+        route = Route(
+            shipment_id=shipment_id,
+            original_destination=original_destination,
+            recommended_destination=recommended_destination,
+            path=json.dumps(path),
+            distance_km=distance_km,
+            estimated_arrival_minutes=estimated_arrival_minutes,
+            risk_reduction_pct=risk_reduction_pct,
+        )
+        db.session.add(route)
+        db.session.commit()
+        return route.route_id
 
 
 def run_prediction_pipeline(shipment_id):
-    """
-    Orchestrates the full mocked pipeline behind POST /api/predict:
-    ML prediction -> decision engine -> (conditionally) routing engine,
-    persisting a row at each stage. Returns None if the shipment doesn't
-    exist, so the route layer can turn that into a 404.
-
-    This is a deliberate design choice: the endpoint list only exposes
-    POST /api/predict (not separate /decide or /route triggers), so this
-    single call has to drive the whole chain. When Members 1 and 2
-    deliver real implementations, only the three mock_* calls below get
-    swapped — this function's shape and the DB writes stay the same.
-    """
     shipment = Shipment.query.get(shipment_id)
     if shipment is None:
         return None
 
-    latest_reading = (
+    # Step 1 -- ML prediction (real LSTM + MC Dropout)
+    recent_readings = (
         SensorReading.query.filter_by(shipment_id=shipment_id)
         .order_by(SensorReading.timestamp.desc())
-        .first()
+        .limit(SEQ_LEN)
+        .all()
     )
+    recent_readings.reverse()  # oldest -> newest, matching training order
 
-    # Step 1 — ML prediction (mocked until Member 1 delivers)
-    prediction_data = mock_predict_spoilage(shipment_id, latest_reading)
+    prediction_data = predict_shipment(shipment_id, recent_readings)
     prediction = Prediction(
         shipment_id=shipment_id,
         spoilage_risk=prediction_data["spoilage_risk"],
@@ -40,32 +71,16 @@ def run_prediction_pipeline(shipment_id):
     db.session.add(prediction)
     db.session.commit()
 
-    # Step 2 — Decision engine (mocked until Member 2 delivers)
-    decision_data = mock_decide(shipment_id, prediction_data)
-    alert = Alert(
-        shipment_id=shipment_id,
-        alert_type="SPOILAGE_RISK",
-        risk_level=decision_data["risk_level"],
-        uncertainty_level=decision_data["uncertainty_level"],
-        action_taken=decision_data["action"],
+    # Step 2 + 3 -- Decision engine, then (conditionally) routing engine
+    process_shipment(
+        prediction=prediction_data,
+        cargo_type=shipment.cargo_type,
+        current_location=DEFAULT_CURRENT_LOCATION,
+        original_destination=shipment.destination_location,
+        threshold_provider=_threshold_provider,
+        alert_repository=DBAlertRepository(),
+        route_repository=DBRouteRepository(),
     )
-    db.session.add(alert)
-    db.session.commit()
-
-    # Step 3 — Routing engine, only triggered if the decision calls for it
-    if decision_data["action"] == "REROUTE":
-        route_data = mock_compute_route(shipment_id, shipment.destination_location)
-        route = Route(
-            shipment_id=shipment_id,
-            original_destination=shipment.destination_location,
-            recommended_destination=route_data["recommended_destination"],
-            path=json.dumps(route_data["path"]),
-            distance_km=route_data["distance_km"],
-            estimated_arrival_minutes=route_data["estimated_arrival_minutes"],
-            risk_reduction_pct=route_data["risk_reduction_pct"],
-        )
-        db.session.add(route)
-        db.session.commit()
 
     return prediction.to_dict()
 

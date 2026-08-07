@@ -1,5 +1,8 @@
 import math
-from app.models import Route, SensorReading, Warehouse
+from app.models import Route
+from app.routing.shipment_locations import get_current_location
+from app.routing.graph_coordinates import get_all_node_coordinates
+from app.routing.graph_network import build_network, get_cold_storage_nodes
 
 
 def get_latest_route(shipment_id):
@@ -22,30 +25,30 @@ def _haversine_km(lat1, lon1, lat2, lon2):
 
 def get_nearby_facilities(shipment_id):
     """
-    Returns None if the shipment has no GPS-tagged sensor reading yet,
-    so the route layer can turn that into a 404 (same convention as
-    get_latest_route above).
+    Returns cold-storage facilities from the routing graph, sorted by
+    real-world (haversine) distance from the shipment's current graph
+    node -- not the separate Warehouse table, which isn't wired to the
+    simulated logistics graph and would give inconsistent positions
+    versus the map.
     """
-    latest_reading = (
-        SensorReading.query.filter_by(shipment_id=shipment_id)
-        .order_by(SensorReading.timestamp.desc())
-        .first()
-    )
-    if latest_reading is None or latest_reading.latitude is None or latest_reading.longitude is None:
+    current_node = get_current_location(shipment_id)
+    node_coords = get_all_node_coordinates()
+    current_pos = node_coords.get(current_node)
+    if current_pos is None:
         return None
 
-    warehouses = Warehouse.query.filter_by(is_available=True).all()
+    graph = build_network()
     facilities = []
-    for w in warehouses:
-        if w.latitude is None or w.longitude is None:
+    for node_id in get_cold_storage_nodes(graph):
+        pos = node_coords.get(node_id)
+        if pos is None:
             continue
-        distance = _haversine_km(latest_reading.latitude, latest_reading.longitude, w.latitude, w.longitude)
+        distance = _haversine_km(current_pos["lat"], current_pos["lng"], pos["lat"], pos["lng"])
         facilities.append({
-            "name": w.name,
-            "lat": w.latitude,
-            "lng": w.longitude,
+            "name": node_id,
+            "lat": pos["lat"],
+            "lng": pos["lng"],
             "distance_km": round(distance, 1),
         })
-
     facilities.sort(key=lambda f: f["distance_km"])
     return facilities

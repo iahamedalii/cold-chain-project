@@ -1,10 +1,10 @@
-"""
-Phase 9 — IoT data simulator.
+﻿"""
+Phase 9 â€” IoT data simulator.
 
 Reads processed baseline sensor data (data/processed/shipment_sensor_data.csv)
 and streams it to POST /api/sensor-data at a fixed interval, mimicking
 real-time telemetry from truck-mounted sensors (as opposed to batch
-uploading the whole file at once — see README for the batch vs streaming
+uploading the whole file at once â€” see README for the batch vs streaming
 discussion). Layers in scripted failure events (cooling failure, transport
 delay, environmental spike) per shipment so the prediction/decision/routing
 pipeline downstream has something realistic to react to.
@@ -15,6 +15,7 @@ Usage (from backend/, with the Flask server already running separately):
 
 import csv
 import time
+from datetime import datetime, timezone
 import random
 import sys
 import os
@@ -29,7 +30,7 @@ from simulator.config import API_BASE_URL, SEND_INTERVAL_SECONDS, DATASET_PATH
 from simulator.failure_events import apply_cooling_failure, apply_environmental_spike
 
 # Which shipment gets which scripted event, and at which reading index
-# (0-based) it starts. Deterministic and documented — not random
+# (0-based) it starts. Deterministic and documented â€” not random
 # per-reading noise, per the Phase 9 requirement.
 SCRIPTED_EVENTS = {
     1023: {"type": "cooling_failure", "start_index": 15},
@@ -58,7 +59,7 @@ def send_reading(reading):
     payload = {
         "shipment_id": reading["shipment_id"],
         "sensor_id": reading["sensor_id"],
-        "timestamp": reading["timestamp"],
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "temperature_c": round(reading["temperature_c"], 2),
         "humidity_pct": round(reading["humidity_pct"], 2),
         "light_lux": round(reading["light_lux"], 1),
@@ -75,7 +76,7 @@ def send_reading(reading):
 
 
 def maybe_trigger_prediction(shipment_id):
-    """Periodically ask the backend to re-score risk — mirrors a real
+    """Periodically ask the backend to re-score risk â€” mirrors a real
     system re-scoring on a schedule rather than on every single reading."""
     try:
         resp = requests.post(f"{API_BASE_URL}/predict", json={"shipment_id": shipment_id}, timeout=5)
@@ -117,7 +118,7 @@ def run(readings_per_shipment_limit=None):
                 elif event["type"] == "transport_delay" and step == 0:
                     # Expected vs actual arrival: the reading's logical
                     # timestamp says now, but the truck (and its data) is
-                    # actually running late — simulate that lag before
+                    # actually running late â€” simulate that lag before
                     # sending, and log both times so it's visible.
                     send_delay = random.uniform(2.0, 4.0)
                     print(f"  [transport delay] shipment {shipment_id}: "
@@ -134,7 +135,7 @@ def run(readings_per_shipment_limit=None):
 
         time.sleep(SEND_INTERVAL_SECONDS)
 
-    print("\nSimulation complete — all shipments finished streaming.")
+    print("\nSimulation complete â€” all shipments finished streaming.")
 
 
 if __name__ == "__main__":

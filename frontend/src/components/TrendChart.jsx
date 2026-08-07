@@ -1,4 +1,4 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+﻿import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
 function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -7,8 +7,8 @@ function formatTime(iso) {
 export default function TrendChart({ data }) {
   const chartData = data.map((d) => ({
     time: formatTime(d.timestamp),
-    temperature: d.temperature,
-    humidity: d.humidity,
+    temperature: d.temperature_c ?? d.temperature,
+    humidity: d.humidity_pct ?? d.humidity,
   }));
 
   return (
@@ -16,7 +16,7 @@ export default function TrendChart({ data }) {
       <LineChart data={chartData}>
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis dataKey="time" />
-        <YAxis yAxisId="temp" label={{ value: "°C", position: "insideLeft" }} />
+        <YAxis yAxisId="temp" label={{ value: "Â°C", position: "insideLeft" }} />
         <YAxis yAxisId="humidity" orientation="right" label={{ value: "%", position: "insideRight" }} />
         <Tooltip />
         <Legend />

@@ -1,4 +1,4 @@
-import "./ShipmentCard.css";
+﻿import "./ShipmentCard.css";
 
 const STATUS_STYLES = {
   IN_TRANSIT: { label: "In Transit", className: "status-transit" },
@@ -20,9 +20,9 @@ export default function ShipmentCard({ shipment }) {
         <span className={`status-badge ${status.className}`}>{status.label}</span>
       </div>
       <div className="shipment-card-body">
-        <div className="metric"><span className="metric-label">Temp</span><span>{shipment.current_temperature}°C</span></div>
+        <div className="metric"><span className="metric-label">Temp</span><span>{shipment.current_temperature}Â°C</span></div>
         <div className="metric"><span className="metric-label">Humidity</span><span>{shipment.current_humidity}%</span></div>
-        <div className="metric"><span className="metric-label">Location</span><span>{shipment.location?.name}</span></div>
+        <div className="metric"><span className="metric-label">Location: </span><span>{shipment.location?.name}</span></div>
       </div>
       <div className="shipment-card-footer">Last updated: {formatTimestamp(shipment.last_update)}</div>
     </div>

@@ -1,7 +1,7 @@
-"""
+﻿"""
 Generates a synthetic "processed" cold-chain sensor dataset as a stand-in
 for the real data pipeline's output (data/processed/*.csv). Produces
-baseline (healthy) readings only — the simulator layers failure events on
+baseline (healthy) readings only â€” the simulator layers failure events on
 top at runtime, so this file represents what a normal, on-schedule
 shipment's telemetry looks like.
 
@@ -19,7 +19,7 @@ OUTPUT_PATH = os.path.join(
 )
 
 SHIPMENTS = [1023, 1024, 1025]
-READINGS_PER_SHIPMENT = 30
+READINGS_PER_SHIPMENT = 60
 INTERVAL_MINUTES = 10
 BASE_TEMP_C = 4.0
 BASE_HUMIDITY_PCT = 55.0
@@ -40,7 +40,7 @@ def generate():
             sensor_id = f"SENSOR_{shipment_id}"
             for i in range(READINGS_PER_SHIPMENT):
                 ts = start_time + timedelta(minutes=INTERVAL_MINUTES * i)
-                # Small realistic sensor jitter around baseline — normal-
+                # Small realistic sensor jitter around baseline â€” normal-
                 # condition noise, distinct from the scripted failure
                 # events the simulator layers on top later.
                 temp = BASE_TEMP_C + random.uniform(-0.4, 0.4)

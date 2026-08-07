@@ -23,9 +23,9 @@ distance for every test case, since A* with an admissible heuristic
 is guaranteed optimal, same as Dijkstra.
 """
 
-from graph_network import build_network, get_cold_storage_nodes
-from pathfinding import dijkstra, astar, path_time_minutes
-from route_repository import RouteRepository
+from app.routing.graph_network import build_network, get_cold_storage_nodes
+from app.routing.pathfinding import dijkstra, astar, path_time_minutes
+from app.routing.route_repository import RouteRepository
 
 
 def _estimate_risk_reduction_pct(cooling_quality: float) -> float:

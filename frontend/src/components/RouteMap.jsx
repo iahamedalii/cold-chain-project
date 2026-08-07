@@ -1,8 +1,8 @@
-import { MapContainer, TileLayer, Marker, Polyline, Popup } from "react-leaflet";
+﻿import { MapContainer, TileLayer, Marker, Polyline, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./RouteMap.css";
-import { mockNodeCoordinates, mockFacilityCoordinates } from "../services/mockData";
+import { useRoadRoute } from "../hooks/useRoadRoute";
 
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -15,9 +15,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-// Small colored dot markers for destinations/facilities — deliberately simpler
-// than the default pin, so the current-position pin stays the visual anchor
-// and the map doesn't get cluttered with several identical pins.
 function dotIcon(color) {
   return L.divIcon({
     className: "",
@@ -30,32 +27,50 @@ const recommendedIcon = dotIcon("#dc2626");
 const originalIcon = dotIcon("#94a3b8");
 const facilityIcon = dotIcon("#16a34a");
 
-export default function RouteMap({ shipment, route, nearbyFacilities }) {
-  if (!shipment || !route) return null;
+export default function RouteMap({ shipment, route, nodeCoords, nearbyFacilities, plannedPath }) {
+  if (!shipment || !shipment.location?.lat || !nodeCoords) return null;
 
   const currentPos = [shipment.location.lat, shipment.location.lng];
-  const originalDestCoords = mockFacilityCoordinates[route.original_destination];
-  const recommendedDestCoords = mockFacilityCoordinates[route.recommended_destination];
-  const isRerouted = route.original_destination !== route.recommended_destination;
+  const hasRoute = !!route;
+  const isRerouted = hasRoute && route.original_destination !== route.recommended_destination;
 
-  const pathCoords = route.path
-    .map((node) => mockNodeCoordinates[node])
-    .filter(Boolean)
-    .map((c) => [c.lat, c.lng]);
+  const lookupCoords = (name) => {
+    const c = nodeCoords[name];
+    return c ? [c.lat, c.lng] : null;
+  };
 
-  const recommendedRoute = [
-    currentPos,
-    ...pathCoords,
-    ...(recommendedDestCoords ? [[recommendedDestCoords.lat, recommendedDestCoords.lng]] : []),
-  ];
-  const originalRoute = originalDestCoords ? [currentPos, [originalDestCoords.lat, originalDestCoords.lng]] : [];
+  const recommendedDestCoords = hasRoute ? lookupCoords(route.recommended_destination) : null;
+  const originalDestCoords = lookupCoords(shipment.destination_location);
 
-  // Auto-fit the map to every point that matters, instead of guessing a zoom level —
-  // this is what stops long real-world routes from running off the visible frame.
+  const plannedPathCoords = plannedPath
+    ? plannedPath.path.map((node) => lookupCoords(node)).filter(Boolean)
+    : [];
+  const reroutePathCoords = hasRoute
+    ? route.path.map((node) => lookupCoords(node)).filter(Boolean)
+    : [];
+
+  // Waypoint sequences (graph-node straight-line points) used as input
+  // to the real road router -- these decide WHERE the road route goes,
+  // not how it's drawn.
+  const originalWaypoints = plannedPathCoords.length > 0
+    ? [currentPos, ...plannedPathCoords]
+    : (originalDestCoords ? [currentPos, originalDestCoords] : null);
+  const recommendedWaypoints = hasRoute
+    ? [currentPos, ...reroutePathCoords, ...(recommendedDestCoords ? [recommendedDestCoords] : [])]
+    : null;
+
+  const { path: originalRoadPath, loading: originalRoadLoading } = useRoadRoute(originalWaypoints);
+  const { path: recommendedRoadPath, loading: recommendedRoadLoading } = useRoadRoute(recommendedWaypoints);
+
+  // Fall back to the straight-line waypoints if the road router hasn't
+  // returned yet (or failed) -- something always renders.
+  const originalRoute = originalRoadPath ?? originalWaypoints ?? [];
+  const recommendedRoute = recommendedRoadPath ?? recommendedWaypoints ?? [];
+
   const boundsPoints = [
     currentPos,
-    ...(recommendedDestCoords ? [[recommendedDestCoords.lat, recommendedDestCoords.lng]] : []),
-    ...(originalDestCoords ? [[originalDestCoords.lat, originalDestCoords.lng]] : []),
+    ...(recommendedDestCoords ? [recommendedDestCoords] : []),
+    ...(originalDestCoords ? [originalDestCoords] : []),
     ...(nearbyFacilities?.map((f) => [f.lat, f.lng]) ?? []),
   ];
 
@@ -72,25 +87,38 @@ export default function RouteMap({ shipment, route, nearbyFacilities }) {
         />
 
         <Marker position={currentPos}>
-          <Popup>Shipment #{shipment.shipment_id} — current position</Popup>
+          <Popup>Shipment #{shipment.shipment_id} — current position ({shipment.location.name})</Popup>
         </Marker>
 
-        {isRerouted && originalDestCoords && (
-          <Marker position={[originalDestCoords.lat, originalDestCoords.lng]} icon={originalIcon}>
-            <Popup>Original destination: {route.original_destination}</Popup>
+        {originalDestCoords && (
+          <Marker position={originalDestCoords} icon={originalIcon}>
+            <Popup>{isRerouted ? "Original destination" : "Destination"}: {shipment.destination_location}</Popup>
           </Marker>
         )}
 
-        {recommendedDestCoords && (
-          <Marker position={[recommendedDestCoords.lat, recommendedDestCoords.lng]} icon={recommendedIcon}>
+        {hasRoute && recommendedDestCoords && (
+          <Marker position={recommendedDestCoords} icon={recommendedIcon}>
             <Popup>Recommended destination: {route.recommended_destination}</Popup>
           </Marker>
         )}
 
-        {isRerouted && originalRoute.length > 0 && (
-          <Polyline positions={originalRoute} pathOptions={{ color: "#94a3b8", dashArray: "6 8", weight: 3 }} />
+        {originalRoute.length > 0 && (
+          <Polyline
+            positions={originalRoute}
+            pathOptions={{
+              color: isRerouted ? "#94a3b8" : "#2563eb",
+              dashArray: isRerouted ? "6 8" : undefined,
+              weight: isRerouted ? 3 : 4,
+              opacity: originalRoadLoading ? 0.5 : 1,
+            }}
+          />
         )}
-        <Polyline positions={recommendedRoute} pathOptions={{ color: "#dc2626", weight: 4 }} />
+        {hasRoute && recommendedRoute.length > 0 && (
+          <Polyline
+            positions={recommendedRoute}
+            pathOptions={{ color: "#dc2626", weight: 4, opacity: recommendedRoadLoading ? 0.5 : 1 }}
+          />
+        )}
 
         {nearbyFacilities?.map((f) => (
           <Marker key={f.name} position={[f.lat, f.lng]} icon={facilityIcon}>
@@ -101,8 +129,8 @@ export default function RouteMap({ shipment, route, nearbyFacilities }) {
 
       <div className="map-legend">
         <span><span className="legend-swatch current" /> Current position</span>
-        <span><span className="legend-swatch recommended" /> Recommended route</span>
-        {isRerouted && <span><span className="legend-swatch original" /> Original route</span>}
+        {hasRoute && <span><span className="legend-swatch recommended" /> Recommended route</span>}
+        <span><span className="legend-swatch original" /> {isRerouted ? "Original route" : "Planned route"}</span>
         <span><span className="legend-swatch facility" /> Nearby cold storage</span>
       </div>
     </div>

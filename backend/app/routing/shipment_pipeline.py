@@ -9,11 +9,11 @@ This is the function the Flask API layer should call for a full
 end-to-end decision+routing result.
 """
 
-from decision_engine import run_decision_engine
-from routing_engine import run_routing_engine
-from thresholds import ThresholdProvider
-from alert_repository import AlertRepository
-from route_repository import RouteRepository
+from app.routing.decision_engine import run_decision_engine
+from app.routing.routing_engine import run_routing_engine
+from app.routing.thresholds import ThresholdProvider
+from app.routing.alert_repository import AlertRepository
+from app.routing.route_repository import RouteRepository
 
 
 def process_shipment(

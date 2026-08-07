@@ -18,8 +18,8 @@ DO NOT rename these fields -- other tracks depend on this exact shape.
 
 from datetime import datetime, timezone
 
-from thresholds import ThresholdProvider, CargoThresholds
-from alert_repository import AlertRepository
+from app.routing.thresholds import ThresholdProvider, CargoThresholds
+from app.routing.alert_repository import AlertRepository
 
 
 def classify_risk(risk: float, thresholds: CargoThresholds) -> str:

@@ -1,17 +1,19 @@
-from flask import Flask, jsonify
+﻿from flask import Flask, jsonify
 from app.config.config import Config
 from app.extensions import db, migrate
+from flask_cors import CORS
 
 
 
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    CORS(app)
 
     db.init_app(app)
     migrate.init_app(app, db)
 
-    # Registers our six model files (with their to_dict() helpers) —
+    # Registers our six model files (with their to_dict() helpers) â€”
     # deliberately NOT app/models/models.py, which defines the same
     # tables again and would crash SQLAlchemy if both loaded together.
     with app.app_context():
@@ -23,6 +25,7 @@ def create_app(config_class=Config):
     from app.routes.decision_routes import decision_bp
     from app.routes.routing_routes import routing_bp
     from app.routes.shipment_routes import shipment_bp
+    from app.routes.graph_routes import graph_bp
 
     app.register_blueprint(sensor_bp, url_prefix="/api")
     app.register_blueprint(prediction_bp, url_prefix="/api")
@@ -30,6 +33,7 @@ def create_app(config_class=Config):
     app.register_blueprint(decision_bp, url_prefix="/api")
     app.register_blueprint(routing_bp, url_prefix="/api")
     app.register_blueprint(shipment_bp, url_prefix="/api")
+    app.register_blueprint(graph_bp, url_prefix="/api")
 
     @app.route("/api/health")
     def health_check():
